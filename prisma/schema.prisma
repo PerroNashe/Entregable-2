@@ -1,0 +1,29 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+}
+
+model Usuario {
+  id       Int    @id @default(autoincrement())
+  email    String @unique
+  password String
+}
+
+model Plataforma {
+  id     Int     @id @default(autoincrement())
+  nombre String  @unique
+  series Serie[]
+}
+
+model Serie {
+  id           Int        @id @default(autoincrement())
+  titulo       String
+  genero       String
+  temporadas   Int
+  anio         Int
+  plataformaId Int
+  plataforma   Plataforma @relation(fields: [plataformaId], references: [id], onDelete: Cascade)
+}

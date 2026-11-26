@@ -1,40 +1,37 @@
 import bcrypt from "bcryptjs";
 import jwt from "jsonwebtoken";
-import { prisma } from "../db";
-import { config } from "../config";
-import { ErrorHttp } from "../errores";
+import { prisma } from "../config/prisma";
 
-export async function registrarUsuario(email: string, password: string) {
-  const existente = await prisma.usuario.findUnique({ where: { email } });
-  if (existente) {
-    throw new ErrorHttp(409, "El email ya está registrado");
+export const registrarUsuario = async (email: string, password: string) => {
+  const existe = await prisma.usuario.findUnique({ where: { email } });
+  if (existe) {
+    throw new Error("EMAIL_EN_USO");
   }
 
-  const hash = await bcrypt.hash(password, 10);
+  const passwordHash = await bcrypt.hash(password, 10);
   const usuario = await prisma.usuario.create({
-    data: { email, password: hash },
-    select: { id: true, email: true },
+    data: { email, password: passwordHash },
+    select: { id: true, email: true, createdAt: true },
   });
 
   return usuario;
-}
+};
 
-export async function iniciarSesion(email: string, password: string) {
+export const loginUsuario = async (email: string, password: string) => {
   const usuario = await prisma.usuario.findUnique({ where: { email } });
   if (!usuario) {
-    throw new ErrorHttp(401, "Credenciales inválidas");
+    throw new Error("CREDENCIALES_INVALIDAS");
   }
 
-  const coincide = await bcrypt.compare(password, usuario.password);
-  if (!coincide) {
-    throw new ErrorHttp(401, "Credenciales inválidas");
+  const passwordValida = await bcrypt.compare(password, usuario.password);
+  if (!passwordValida) {
+    throw new Error("CREDENCIALES_INVALIDAS");
   }
 
-  const token = jwt.sign(
-    { userId: usuario.id, email: usuario.email },
-    config.jwtSecret,
-    { expiresIn: "2h" }
-  );
+  const secreto = process.env.JWT_SECRET || "clave_secreta_fallback";
+  const token = jwt.sign({ id: usuario.id, email: usuario.email }, secreto, {
+    expiresIn: "2h",
+  });
 
-  return { token, usuario: { id: usuario.id, email: usuario.email } };
-}
+  return { token };
+};

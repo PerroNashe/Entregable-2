@@ -1,15 +1,19 @@
 import express from "express";
-import { authRutas } from "./rutas/auth.rutas";
-import { plataformasRutas } from "./rutas/plataformas.rutas";
-import { seriesRutas } from "./rutas/series.rutas";
-import { manejarErrores } from "./middlewares/manejarErrores";
+import authRoutes from "./rutas/auth.rutas";
+import plataformaRoutes from "./rutas/plataformas.rutas";
+import serieRoutes from "./rutas/series.rutas";
 
-export const app = express();
+const app = express();
 
 app.use(express.json());
 
-app.use("/api/auth", authRutas);
-app.use("/api/plataformas", plataformasRutas);
-app.use("/api/series", seriesRutas);
+app.get("/health", (_req, res) => {
+  res.json({ ok: true });
+});
 
-app.use(manejarErrores);
+app.use("/api/auth", authRoutes);
+app.use("/api/plataformas", plataformaRoutes);
+app.use("/api/series", serieRoutes);
+
+export { app };
+export default app;

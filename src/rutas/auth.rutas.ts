@@ -1,9 +1,11 @@
 import { Router } from "express";
-import * as authControlador from "../controladores/auth.controlador";
-import { validar } from "../middlewares/validar";
-import { credencialEsquema } from "../esquemas/auth.esquema";
+import * as authController from "../controladores/auth.controlador";
+import { validarBody } from "../middlewares/validar";
+import { authSchema } from "../esquemas/auth.esquema";
 
-export const authRutas = Router();
+const router = Router();
 
-authRutas.post("/registro", validar(credencialEsquema), authControlador.registro);
-authRutas.post("/login", validar(credencialEsquema), authControlador.login);
+router.post("/registro", validarBody(authSchema), authController.registro);
+router.post("/login", validarBody(authSchema), authController.login);
+
+export default router;

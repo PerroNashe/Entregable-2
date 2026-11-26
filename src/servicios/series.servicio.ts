@@ -1,40 +1,35 @@
-import { prisma } from "../db";
-import { ErrorHttp } from "../errores";
+import { prisma } from "../config/prisma";
 
-export interface FiltrosSeries {
-  pagina?: number;
-  limite?: number;
+interface FiltrosSerie {
+  page?: number;
+  limit?: number;
   genero?: string;
   plataformaId?: number;
   titulo?: string;
 }
 
-export async function listarSeries(filtros: FiltrosSeries) {
-  const pagina = filtros.pagina && filtros.pagina > 0 ? filtros.pagina : 1;
-  const limite = filtros.limite && filtros.limite > 0 ? Math.min(filtros.limite, 50) : 10;
-  const skip = (pagina - 1) * limite;
+export const obtenerSeries = async (filtros: FiltrosSerie) => {
+  const page = filtros.page && filtros.page > 0 ? filtros.page : 1;
+  const limit = filtros.limit && filtros.limit > 0 ? filtros.limit : 10;
+  const skip = (page - 1) * limit;
 
-  const where: {
-    genero?: { equals: string; mode: "insensitive" };
-    plataformaId?: number;
-    titulo?: { contains: string; mode: "insensitive" };
-  } = {};
+  const where: Record<string, unknown> = {};
 
   if (filtros.genero) {
-    where.genero = { equals: filtros.genero, mode: "insensitive" };
-  }
-  if (filtros.plataformaId) {
-    where.plataformaId = filtros.plataformaId;
+    where.genero = { contains: filtros.genero, mode: "insensitive" };
   }
   if (filtros.titulo) {
     where.titulo = { contains: filtros.titulo, mode: "insensitive" };
+  }
+  if (filtros.plataformaId) {
+    where.plataformaId = filtros.plataformaId;
   }
 
   const [datos, total] = await Promise.all([
     prisma.serie.findMany({
       where,
       skip,
-      take: limite,
+      take: limit,
       include: { plataforma: true },
       orderBy: { id: "asc" },
     }),
@@ -44,70 +39,53 @@ export async function listarSeries(filtros: FiltrosSeries) {
   return {
     datos,
     paginacion: {
-      pagina,
-      limite,
       total,
-      totalPaginas: Math.ceil(total / limite),
+      page,
+      limit,
+      totalPaginas: Math.ceil(total / limit),
     },
   };
-}
+};
 
-export async function obtenerSeriePorId(id: number) {
-  const serie = await prisma.serie.findUnique({
+export const obtenerSeriePorId = (id: number) => {
+  return prisma.serie.findUnique({
     where: { id },
     include: { plataforma: true },
   });
-  if (!serie) {
-    throw new ErrorHttp(404, "Serie no encontrada");
-  }
-  return serie;
-}
+};
 
-export async function crearSerie(datos: {
+export const crearSerie = (data: {
   titulo: string;
   genero: string;
   temporadas: number;
   anio: number;
   plataformaId: number;
-}) {
-  const plataforma = await prisma.plataforma.findUnique({ where: { id: datos.plataformaId } });
-  if (!plataforma) {
-    throw new ErrorHttp(404, "La plataforma indicada no existe");
-  }
-
+}) => {
   return prisma.serie.create({
-    data: datos,
+    data,
     include: { plataforma: true },
   });
-}
+};
 
-export async function actualizarSerie(
+export const actualizarSerie = (
   id: number,
-  datos: Partial<{
+  data: Partial<{
     titulo: string;
     genero: string;
     temporadas: number;
     anio: number;
     plataformaId: number;
   }>
-) {
-  await obtenerSeriePorId(id);
-
-  if (datos.plataformaId !== undefined) {
-    const plataforma = await prisma.plataforma.findUnique({ where: { id: datos.plataformaId } });
-    if (!plataforma) {
-      throw new ErrorHttp(404, "La plataforma indicada no existe");
-    }
-  }
-
+) => {
   return prisma.serie.update({
     where: { id },
-    data: datos,
+    data,
     include: { plataforma: true },
   });
-}
+};
 
-export async function eliminarSerie(id: number) {
-  await obtenerSeriePorId(id);
-  await prisma.serie.delete({ where: { id } });
-}
+export const eliminarSerie = (id: number) => {
+  return prisma.serie.delete({
+    where: { id },
+  });
+};

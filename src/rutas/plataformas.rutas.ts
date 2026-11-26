@@ -1,26 +1,28 @@
 import { Router } from "express";
-import * as plataformasControlador from "../controladores/plataformas.controlador";
-import { autenticar } from "../middlewares/autenticar";
-import { validar } from "../middlewares/validar";
+import * as plataformaController from "../controladores/plataformas.controlador";
+import { verificarToken } from "../middlewares/autenticar";
+import { validarBody } from "../middlewares/validar";
 import {
   crearPlataformaEsquema,
   actualizarPlataformaEsquema,
 } from "../esquemas/plataformas.esquema";
 
-export const plataformasRutas = Router();
+const router = Router();
 
-plataformasRutas.get("/", plataformasControlador.listar);
-plataformasRutas.get("/:id", plataformasControlador.obtenerPorId);
-plataformasRutas.post(
+router.get("/", plataformaController.listar);
+router.get("/:id", plataformaController.obtenerPorId);
+router.post(
   "/",
-  autenticar,
-  validar(crearPlataformaEsquema),
-  plataformasControlador.crear
+  verificarToken,
+  validarBody(crearPlataformaEsquema),
+  plataformaController.crear
 );
-plataformasRutas.put(
+router.put(
   "/:id",
-  autenticar,
-  validar(actualizarPlataformaEsquema),
-  plataformasControlador.actualizar
+  verificarToken,
+  validarBody(actualizarPlataformaEsquema),
+  plataformaController.actualizar
 );
-plataformasRutas.delete("/:id", autenticar, plataformasControlador.eliminar);
+router.delete("/:id", verificarToken, plataformaController.eliminar);
+
+export default router;

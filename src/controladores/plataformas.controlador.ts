@@ -1,58 +1,62 @@
-import { Request, Response, NextFunction } from "express";
-import * as plataformasServicio from "../servicios/plataformas.servicio";
+import { Request, Response } from "express";
+import * as plataformaService from "../servicios/plataformas.servicio";
 
-function parsearId(rawId: string): number {
-  const id = Number(rawId);
-  if (!Number.isInteger(id) || id <= 0) {
-    throw Object.assign(new Error("ID inválido"), { statusCode: 400 });
+export const listar = async (_req: Request, res: Response): Promise<void> => {
+  const plataformas = await plataformaService.obtenerPlataformas();
+  res.json(plataformas);
+};
+
+export const obtenerPorId = async (req: Request, res: Response): Promise<void> => {
+  const id = Number(req.params.id);
+  if (isNaN(id)) {
+    res.status(400).json({ error: "ID inválido" });
+    return;
   }
-  return id;
-}
 
-export async function listar(_req: Request, res: Response, next: NextFunction) {
+  const plataforma = await plataformaService.obtenerPlataformaPorId(id);
+  if (!plataforma) {
+    res.status(404).json({ error: "Plataforma no encontrada" });
+    return;
+  }
+
+  res.json(plataforma);
+};
+
+export const crear = async (req: Request, res: Response): Promise<void> => {
   try {
-    const plataformas = await plataformasServicio.listarPlataformas();
-    return res.status(200).json(plataformas);
-  } catch (err) {
-    return next(err);
+    const plataforma = await plataformaService.crearPlataforma(req.body.nombre);
+    res.status(201).json(plataforma);
+  } catch {
+    res.status(409).json({ error: "Ya existe una plataforma con ese nombre" });
   }
-}
+};
 
-export async function obtenerPorId(req: Request, res: Response, next: NextFunction) {
-  try {
-    const id = parsearId(req.params.id);
-    const plataforma = await plataformasServicio.obtenerPlataformaPorId(id);
-    return res.status(200).json(plataforma);
-  } catch (err) {
-    return next(err);
+export const actualizar = async (req: Request, res: Response): Promise<void> => {
+  const id = Number(req.params.id);
+  if (isNaN(id)) {
+    res.status(400).json({ error: "ID inválido" });
+    return;
   }
-}
 
-export async function crear(req: Request, res: Response, next: NextFunction) {
   try {
-    const plataforma = await plataformasServicio.crearPlataforma(req.body);
-    return res.status(201).json(plataforma);
-  } catch (err) {
-    return next(err);
+    const plataforma = await plataformaService.actualizarPlataforma(id, req.body.nombre);
+    res.json(plataforma);
+  } catch {
+    res.status(404).json({ error: "Plataforma no encontrada o nombre duplicado" });
   }
-}
+};
 
-export async function actualizar(req: Request, res: Response, next: NextFunction) {
-  try {
-    const id = parsearId(req.params.id);
-    const plataforma = await plataformasServicio.actualizarPlataforma(id, req.body);
-    return res.status(200).json(plataforma);
-  } catch (err) {
-    return next(err);
+export const eliminar = async (req: Request, res: Response): Promise<void> => {
+  const id = Number(req.params.id);
+  if (isNaN(id)) {
+    res.status(400).json({ error: "ID inválido" });
+    return;
   }
-}
 
-export async function eliminar(req: Request, res: Response, next: NextFunction) {
   try {
-    const id = parsearId(req.params.id);
-    await plataformasServicio.eliminarPlataforma(id);
-    return res.status(204).send();
-  } catch (err) {
-    return next(err);
+    await plataformaService.eliminarPlataforma(id);
+    res.status(204).send();
+  } catch {
+    res.status(404).json({ error: "Plataforma no encontrada" });
   }
-}
+};

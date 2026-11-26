@@ -1,37 +1,34 @@
-import { prisma } from "../db";
-import { ErrorHttp } from "../errores";
+import { prisma } from "../config/prisma";
 
-export async function listarPlataformas() {
+export const obtenerPlataformas = () => {
   return prisma.plataforma.findMany({
     include: { series: true },
     orderBy: { id: "asc" },
   });
-}
+};
 
-export async function obtenerPlataformaPorId(id: number) {
-  const plataforma = await prisma.plataforma.findUnique({
+export const obtenerPlataformaPorId = (id: number) => {
+  return prisma.plataforma.findUnique({
     where: { id },
     include: { series: true },
   });
-  if (!plataforma) {
-    throw new ErrorHttp(404, "Plataforma no encontrada");
-  }
-  return plataforma;
-}
+};
 
-export async function crearPlataforma(datos: { nombre: string }) {
-  return prisma.plataforma.create({ data: datos });
-}
+export const crearPlataforma = (nombre: string) => {
+  return prisma.plataforma.create({
+    data: { nombre },
+  });
+};
 
-export async function actualizarPlataforma(id: number, datos: { nombre?: string }) {
-  await obtenerPlataformaPorId(id);
+export const actualizarPlataforma = (id: number, nombre?: string) => {
   return prisma.plataforma.update({
     where: { id },
-    data: datos,
+    data: { nombre },
   });
-}
+};
 
-export async function eliminarPlataforma(id: number) {
-  await obtenerPlataformaPorId(id);
-  await prisma.plataforma.delete({ where: { id } });
-}
+export const eliminarPlataforma = (id: number) => {
+  return prisma.plataforma.delete({
+    where: { id },
+  });
+};

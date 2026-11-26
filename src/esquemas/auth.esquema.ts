@@ -1,6 +1,6 @@
 import { z } from "zod";
 
-export const credencialEsquema = z.object({
-  email: z.string().email("Debe ser un email válido"),
+export const authSchema = z.object({
+  email: z.string().email("El email no es válido"),
   password: z.string().min(6, "La contraseña debe tener al menos 6 caracteres"),
 });

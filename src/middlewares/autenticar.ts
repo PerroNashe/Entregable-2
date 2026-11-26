@@ -1,33 +1,30 @@
 import { Request, Response, NextFunction } from "express";
 import jwt from "jsonwebtoken";
-import { config } from "../config";
-import { ErrorHttp } from "../errores";
 
-export interface UsuarioToken {
-  userId: number;
-  email: string;
+export interface AuthRequest extends Request {
+  usuario?: { id: number; email: string };
 }
 
-declare global {
-  namespace Express {
-    interface Request {
-      usuario?: UsuarioToken;
-    }
-  }
-}
+export const verificarToken = (
+  req: AuthRequest,
+  res: Response,
+  next: NextFunction
+): void => {
+  const authHeader = req.headers.authorization;
 
-export function autenticar(req: Request, _res: Response, next: NextFunction) {
-  const cabecera = req.headers.authorization;
-  if (!cabecera || !cabecera.startsWith("Bearer ")) {
-    return next(new ErrorHttp(401, "Token no proporcionado"));
+  if (!authHeader || !authHeader.startsWith("Bearer ")) {
+    res.status(401).json({ error: "Token no proporcionado o formato inválido" });
+    return;
   }
 
-  const token = cabecera.split(" ")[1];
+  const token = authHeader.split(" ")[1];
+
   try {
-    const payload = jwt.verify(token, config.jwtSecret) as UsuarioToken;
-    req.usuario = { userId: payload.userId, email: payload.email };
-    return next();
+    const secreto = process.env.JWT_SECRET || "clave_secreta_fallback";
+    const decoded = jwt.verify(token, secreto) as { id: number; email: string };
+    req.usuario = decoded;
+    next();
   } catch {
-    return next(new ErrorHttp(401, "Token inválido o expirado"));
+    res.status(401).json({ error: "Token inválido o expirado" });
   }
-}
+};
